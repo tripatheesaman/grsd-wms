@@ -8,6 +8,7 @@ import { Card } from '@/app/components/Card';
 import { Button } from '@/app/components/Button';
 import { useAuth } from '@/app/components/AuthProvider';
 import { isStaffRole, canFinalApproveCompletion } from '@/app/lib/roles';
+import { formatDisplayDate } from '@/app/utils/dateFormat';
 
 interface CompletionRequest extends WorkOrder {
   completion_requested_by_username?: string;
@@ -114,10 +115,6 @@ export default function CompletionRequestsPage() {
     }
   };
 
-  const formatDate = (date: string | Date) => {
-    return new Date(date).toLocaleDateString('en-GB');
-  };
-
   const formatDateTime = (date: string | Date) => {
     return new Date(date).toLocaleString('en-GB');
   };
@@ -193,7 +190,7 @@ export default function CompletionRequestsPage() {
                       <span className="font-medium">Requested By:</span> {workOrder.requested_by}
                     </div>
                     <div>
-                      <span className="font-medium">Order Date:</span> {formatDate(workOrder.work_order_date)}
+                      <span className="font-medium">Order Date:</span> {formatDisplayDate(workOrder.work_order_date)}
                     </div>
                     <div>
                       <span className="font-medium">KM/Hrs:</span> {workOrder.km_hrs || 'N/A'}
@@ -221,7 +218,7 @@ export default function CompletionRequestsPage() {
                       <div>
                         <span className="font-medium text-blue-800">Completion date:</span>
                         <span className="ml-2 text-blue-700">
-                          {workOrder.work_completed_date ? formatDate(workOrder.work_completed_date) : 'N/A'}
+                          {workOrder.work_completed_date ? formatDisplayDate(workOrder.work_completed_date) : 'N/A'}
                         </span>
                       </div>
                     </div>

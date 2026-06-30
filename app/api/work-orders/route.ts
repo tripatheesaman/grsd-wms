@@ -6,6 +6,10 @@ import { toPresentTenseText, toUpperNormalized } from '@/app/utils/textFormat';
 import { ensureSectionSchema } from '@/app/lib/ensureSections';
 import { appendSectionFilter, sectionForCreate } from '@/app/lib/sectionAccess';
 import { isWorkType } from '@/app/utils/workTypes';
+import {
+  getNextWorkshopWorkOrderNumber,
+  isWorkshopAutoNumberSection,
+} from '@/app/lib/workOrderNumber';
 
 export async function POST(request: NextRequest) {
   const auth = requireRoleAtLeast(request, 'user');
@@ -36,23 +40,33 @@ export async function POST(request: NextRequest) {
         }, { status: 400 });
       }
 
-      const existingOrder = await client.query(
-        'SELECT id, work_order_no FROM work_orders WHERE work_order_no = $1 AND section = $2',
-        [work_order_no, section]
-      );
-
-      if (existingOrder.rows.length > 0) {
-        return NextResponse.json<ApiResponse<null>>({
-          success: false,
-          error: `Work order number "${work_order_no}" already exists. Please use a unique number.`
-        }, { status: 400 });
-      }
-
       const dateRegex = /^\d{4}-\d{2}-\d{2}$/;
       if (!dateRegex.test(work_order_date)) {
         return NextResponse.json<ApiResponse<null>>({
           success: false,
           error: 'Invalid work order date format. Expected YYYY-MM-DD format.'
+        }, { status: 400 });
+      }
+
+      let resolvedWorkOrderNo = String(work_order_no ?? '').trim();
+      if (isWorkshopAutoNumberSection(section)) {
+        resolvedWorkOrderNo = await getNextWorkshopWorkOrderNumber(client, section, work_order_date);
+      } else if (!resolvedWorkOrderNo) {
+        return NextResponse.json<ApiResponse<null>>({
+          success: false,
+          error: 'Work order number is required'
+        }, { status: 400 });
+      }
+
+      const existingOrder = await client.query(
+        'SELECT id, work_order_no FROM work_orders WHERE work_order_no = $1 AND section = $2',
+        [resolvedWorkOrderNo, section]
+      );
+
+      if (existingOrder.rows.length > 0) {
+        return NextResponse.json<ApiResponse<null>>({
+          success: false,
+          error: `Work order number "${resolvedWorkOrderNo}" already exists. Please use a unique number.`
         }, { status: 400 });
       }
 
@@ -63,7 +77,7 @@ export async function POST(request: NextRequest) {
         ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12)
         RETURNING *
       `, [
-        work_order_no,
+        resolvedWorkOrderNo,
         work_order_date,
         equipment_number,
         km_hrs,

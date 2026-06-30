@@ -13,6 +13,7 @@ import { WorkOrder } from '../../types';
 import { getWorkTypesForSection } from '../../utils/workTypes';
 import { toPresentTenseTextLive } from '../../utils/textFormat';
 import { useAuth } from '../../components/AuthProvider';
+import { formatDisplayDateWithFiscalYear } from '../../utils/dateFormat';
 
 interface CreateWorkOrderForm {
   work_order_no: string;
@@ -43,43 +44,51 @@ export default function CreateWorkOrderPage() {
   const [loading, setLoading] = useState(false);
   const [errors, setErrors] = useState<Partial<CreateWorkOrderForm>>({});
   const [uploadProgress, setUploadProgress] = useState<string>('');
+  const [fiscalYearLabel, setFiscalYearLabel] = useState('');
+  const [loadingWorkOrderNo, setLoadingWorkOrderNo] = useState(false);
   const router = useRouter();
   const toast = useToast();
   const availableWorkTypes = getWorkTypesForSection(user?.section);
-
+  const isWorkshopsSection = user?.section === 'workshops';
 
   useEffect(() => {
-    (async () => {
-      try {
-        const res = await apiClient.get<WorkOrder[]>('/work-orders?status=all');
-        if (res.success && res.data && res.data.length > 0) {
-          let latest = res.data[0];
-          if (res.data.length > 1) {
-            latest = res.data.reduce((a, b) => {
-              const aDate = a.created_at ? new Date(a.created_at).getTime() : a.id || 0;
-              const bDate = b.created_at ? new Date(b.created_at).getTime() : b.id || 0;
-              return bDate > aDate ? b : a;
-            });
-          }
+    const today = new Date().toISOString().split('T')[0];
+    setFormData((prev) => ({
+      ...prev,
+      work_order_date: prev.work_order_date || today,
+    }));
+  }, []);
 
-          const normalizedDate = latest.work_order_date ? (new Date(latest.work_order_date).toISOString().split('T')[0]) : new Date().toISOString().split('T')[0];
-          setFormData(prev => ({
+  useEffect(() => {
+    if (!isWorkshopsSection || !formData.work_order_date) return;
+
+    let cancelled = false;
+    (async () => {
+      setLoadingWorkOrderNo(true);
+      try {
+        const response = await apiClient.get<{ work_order_no: string; fiscal_year: string }>(
+          `/work-orders/next-number?work_order_date=${formData.work_order_date}`,
+        );
+        if (!cancelled && response.success && response.data) {
+          setFormData((prev) => ({
             ...prev,
-            work_order_no: latest.work_order_no || prev.work_order_no,
-            work_order_date: normalizedDate
+            work_order_no: response.data!.work_order_no,
           }));
-          return;
+          setFiscalYearLabel(response.data.fiscal_year);
         }
       } catch {
+        if (!cancelled) {
+          toast.showError('Error', 'Failed to generate work order number');
+        }
+      } finally {
+        if (!cancelled) setLoadingWorkOrderNo(false);
       }
-
-      const today = new Date().toISOString().split('T')[0];
-      setFormData(prev => ({
-        ...prev,
-        work_order_date: today
-      }));
     })();
-  }, []);
+
+    return () => {
+      cancelled = true;
+    };
+  }, [formData.work_order_date, isWorkshopsSection, toast]);
 
   const validateForm = (): boolean => {
     const validation = validateWorkOrder({
@@ -87,8 +96,8 @@ export default function CreateWorkOrderPage() {
       equipment_number: formData.equipment_number,
       km_hrs: formData.km_hrs,
       requested_by: formData.requested_by,
-      work_type: formData.work_type
-    });
+      work_type: formData.work_type,
+    }, { requireWorkOrderNo: !isWorkshopsSection });
 
     if (!validation.isValid) {
       toast.showError('Validation Error', validation.errors[0].message);
@@ -278,20 +287,36 @@ export default function CreateWorkOrderPage() {
                 value={formData.work_order_no}
                 onChange={handleChange}
                 error={errors.work_order_no}
-                placeholder="e.g., WO-2024-001"
-                required
+                placeholder={isWorkshopsSection ? 'Auto-generated' : 'Enter work order number'}
+                required={!isWorkshopsSection}
+                readOnly={isWorkshopsSection}
+                disabled={isWorkshopsSection && loadingWorkOrderNo}
               />
+              {isWorkshopsSection && (
+                <p className="text-xs text-gray-500">
+                  {loadingWorkOrderNo
+                    ? 'Generating work order number...'
+                    : `Auto-generated for FY ${fiscalYearLabel || '...'} (resets each Shrawan 1).`}
+                </p>
+              )}
             </div>
 
-            <Input
-              label="Work Order Date"
-              name="work_order_date"
-              type="date"
-              value={formData.work_order_date}
-              onChange={handleChange}
-              error={errors.work_order_date}
-              required
-            />
+            <div>
+              <Input
+                label="Work Order Date"
+                name="work_order_date"
+                type="date"
+                value={formData.work_order_date}
+                onChange={handleChange}
+                error={errors.work_order_date}
+                required
+              />
+              {formData.work_order_date && (
+                <p className="mt-1 text-xs text-gray-500">
+                  {formatDisplayDateWithFiscalYear(formData.work_order_date)}
+                </p>
+              )}
+            </div>
 
             <Input
               label="Equipment Number"
