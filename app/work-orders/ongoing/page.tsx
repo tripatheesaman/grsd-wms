@@ -7,6 +7,7 @@ import { useToast } from '@/app/components/ToastContext';
 import { Card } from '@/app/components/Card';
 import { Button } from '@/app/components/Button';
 import { Input } from '@/app/components/Input';
+import { formatDisplayDate } from '@/app/utils/dateFormat';
 interface OngoingWorkOrdersResponse {
   workOrders: WorkOrder[];
   total: number;
@@ -75,9 +76,7 @@ export default function OngoingWorkOrdersPage() {
     });
     setSearchQuery('');
   };
-  const formatDate = (date: string | Date) => {
-    return new Date(date).toLocaleDateString('en-GB');
-  };
+
   const getStatusBadge = (status: string) => {
     switch (status) {
       case 'pending':
@@ -298,14 +297,14 @@ export default function OngoingWorkOrdersPage() {
                         <span className="text-gray-400 text-lg">📅</span>
                         <div>
                           <p className="text-xs text-gray-500 uppercase tracking-wide">Start Date</p>
-                          <p className="text-sm font-medium text-gray-900">{formatDate(workOrder.work_order_date)}</p>
+                          <p className="text-sm font-medium text-gray-900">{formatDisplayDate(workOrder.work_order_date)}</p>
                         </div>
                       </div>
                       <div className="flex items-center space-x-2">
                         <span className="text-gray-400 text-lg">⏰</span>
                         <div>
                           <p className="text-xs text-gray-500 uppercase tracking-wide">Allocation Time</p>
-                          <p className="text-sm font-medium text-gray-900">{formatDate(workOrder.job_allocation_time)}</p>
+                          <p className="text-sm font-medium text-gray-900">{formatDisplayDate(workOrder.job_allocation_time)}</p>
                         </div>
                       </div>
                       <div className="flex items-center space-x-2">
