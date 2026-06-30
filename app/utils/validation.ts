@@ -114,15 +114,18 @@ export const validateFileType = (file: File, allowedTypes: string[]): Validation
   return null;
 };
 export const validateWorkOrder = (data: {
-  work_order_no: string;
+  work_order_no?: string;
   equipment_number: string;
   km_hrs?: string | number;
   requested_by: string;
   work_type: string;
-}): ValidationResult => {
+}, options?: { requireWorkOrderNo?: boolean }): ValidationResult => {
   const errors: ValidationError[] = [];
+  const requireWorkOrderNo = options?.requireWorkOrderNo ?? true;
   const requiredFields = [
-    { field: 'work_order_no', value: data.work_order_no, name: 'Work Order Number' },
+    ...(requireWorkOrderNo
+      ? [{ field: 'work_order_no', value: data.work_order_no, name: 'Work Order Number' }]
+      : []),
     { field: 'equipment_number', value: data.equipment_number, name: 'Equipment Number' },
     { field: 'requested_by', value: data.requested_by, name: 'Requested By' },
     { field: 'work_type', value: data.work_type, name: 'Work Type' }
@@ -136,7 +139,9 @@ export const validateWorkOrder = (data: {
     if (kmHrsError) errors.push(kmHrsError);
   }
   const lengthValidations = [
-    { field: 'work_order_no', value: data.work_order_no, max: 50, name: 'Work Order Number' },
+    ...(data.work_order_no
+      ? [{ field: 'work_order_no', value: data.work_order_no, max: 50, name: 'Work Order Number' }]
+      : []),
     { field: 'equipment_number', value: data.equipment_number, max: 100, name: 'Equipment Number' },
     { field: 'requested_by', value: data.requested_by, max: 100, name: 'Requested By' },
     { field: 'work_type', value: data.work_type, max: 100, name: 'Work Type' }

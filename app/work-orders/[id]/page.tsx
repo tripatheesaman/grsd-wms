@@ -15,6 +15,7 @@ import { ConfirmationModal } from '../../components/ConfirmationModal';
 import { getWorkTypesForSection } from '../../utils/workTypes';
 import { toPastTenseTextLive } from '../../utils/textFormat';
 import { isStaffRole, canFinalApproveCompletion } from '@/app/lib/roles';
+import { formatDisplayDate } from '@/app/utils/dateFormat';
 
 function toTimeHHMM(value: string): string {
   if (!value) return '';
@@ -1255,7 +1256,7 @@ export default function WorkOrderDetailPage() {
               />
             ) : (
               <p className="text-gray-900">
-                {new Date(workOrder.work_order_date).toLocaleDateString('en-GB')}
+                {formatDisplayDate(workOrder.work_order_date)}
               </p>
             )}
           </div>

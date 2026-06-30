@@ -13,6 +13,7 @@ import {
   SuperadminSectionFilter,
   useSuperadminSectionFilter,
 } from '@/app/components/SuperadminSectionFilter';
+import { formatDisplayDate } from '@/app/utils/dateFormat';
 interface ReportsResponse {
   workOrders: WorkOrder[];
   total: number;
@@ -86,9 +87,7 @@ export default function ReportsPage() {
     });
     setSearchQuery('');
   };
-  const formatDate = (date: string | Date) => {
-    return new Date(date).toLocaleDateString('en-GB');
-  };
+
   const generateReport = async (workOrderId: number) => {
     try {
       const response = await fetch(`${getApiBaseUrl()}/reports/work-order-sheet?workOrderId=${workOrderId}`, {
@@ -325,7 +324,7 @@ export default function ReportsPage() {
                         <span className="text-gray-400 text-lg">📅</span>
                         <div>
                           <p className="text-xs text-gray-500 uppercase tracking-wide">Start Date</p>
-                          <p className="text-sm font-medium text-gray-900">{formatDate(workOrder.work_order_date)}</p>
+                          <p className="text-sm font-medium text-gray-900">{formatDisplayDate(workOrder.work_order_date)}</p>
                         </div>
                       </div>
                       <div className="flex items-center space-x-2">
@@ -333,7 +332,7 @@ export default function ReportsPage() {
                         <div>
                           <p className="text-xs text-gray-500 uppercase tracking-wide">Completed Date</p>
                           <p className="text-sm font-medium text-gray-900">
-                            {workOrder.work_completed_date ? formatDate(workOrder.work_completed_date) : 'N/A'}
+                            {workOrder.work_completed_date ? formatDisplayDate(workOrder.work_completed_date) : 'N/A'}
                           </p>
                         </div>
                       </div>

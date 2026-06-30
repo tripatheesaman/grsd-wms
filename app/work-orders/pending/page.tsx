@@ -10,6 +10,7 @@ import { Button } from '@/app/components/Button';
 import { Input } from '@/app/components/Input';
 import { useAuth } from '@/app/components/AuthProvider';
 import { isStaffRole } from '@/app/lib/roles';
+import { formatDisplayDate } from '@/app/utils/dateFormat';
 
 export default function PendingWorkOrdersPage() {
   const router = useRouter();
@@ -72,10 +73,6 @@ export default function PendingWorkOrdersPage() {
       limit: 20
     });
     setSearchQuery('');
-  };
-
-  const formatDate = (date: string | Date) => {
-    return new Date(date).toLocaleDateString('en-GB');
   };
 
   const getStatusBadge = (status: string) => {
@@ -309,7 +306,7 @@ export default function PendingWorkOrdersPage() {
                         <span className="text-gray-400 text-lg">📅</span>
                         <div>
                           <p className="text-xs text-gray-500 uppercase tracking-wide">Request Date</p>
-                          <p className="text-sm font-medium text-gray-900">{formatDate(workOrder.work_order_date)}</p>
+                          <p className="text-sm font-medium text-gray-900">{formatDisplayDate(workOrder.work_order_date)}</p>
                         </div>
                       </div>
                       <div className="flex items-center space-x-2">

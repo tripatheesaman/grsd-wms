@@ -4,6 +4,32 @@ let schemaEnsured = false;
 let migrationPromise: Promise<void> | null = null;
 
 async function runMigration(client: PoolClient): Promise<void> {
+  // Add 'incharge' to users.role enum if the column uses a PostgreSQL enum type.
+  await client.query(`
+    DO $$
+    DECLARE
+      role_type text;
+    BEGIN
+      SELECT udt_name INTO role_type
+      FROM information_schema.columns
+      WHERE table_schema = 'public'
+        AND table_name = 'users'
+        AND column_name = 'role';
+
+      IF role_type IS NOT NULL AND role_type NOT IN ('varchar', 'text', 'bpchar') THEN
+        IF NOT EXISTS (
+          SELECT 1
+          FROM pg_enum e
+          JOIN pg_type t ON e.enumtypid = t.oid
+          WHERE t.typname = role_type
+            AND e.enumlabel = 'incharge'
+        ) THEN
+          EXECUTE format('ALTER TYPE %I ADD VALUE %L', role_type, 'incharge');
+        END IF;
+      END IF;
+    END $$;
+  `);
+
   await client.query(`
     DO $$ BEGIN
       CREATE TYPE section_type AS ENUM ('workshops', 'nem');
